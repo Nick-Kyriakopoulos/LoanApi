@@ -193,6 +193,39 @@ if (app.Environment.IsDevelopment())
 
         return deletedRows == 0 ? Results.NotFound() : Results.Ok(new { deletedRows });
     });
+
+    debug.MapPost("/transaction-rollback", async (LoanDbContext db) =>
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+
+        var customer = new Customer
+        {
+            FullName = "Nick Kyriakopoulos",
+            TaxNumber = Random.Shared.Next(100_000_000, 1_000_000_000).ToString(),
+            Email = "nick.kyriakopoulos@example.com"
+        };
+        db.Customers.Add(customer);
+        await db.SaveChangesAsync();
+
+        // Το Id του πελάτη υπάρχει ήδη, παρόλο που η transaction είναι ακόμα ανοιχτή
+        db.LoanApplications.Add(new LoanApplication
+        {
+            CustomerId = customer.Id,
+            Amount = 10_000m,
+            TermMonths = 48,
+            InterestRate = 6.50m,
+            Status = "Pending"
+        });
+        await db.SaveChangesAsync();
+
+        await tx.RollbackAsync();
+
+        // Το rollback αφορά μόνο τη βάση: ο change tracker έχει ακόμα τα entities ως Unchanged
+        db.ChangeTracker.Clear();
+        var existsAfterRollback = await db.Customers.AsNoTracking().AnyAsync(c => c.Id == customer.Id);
+
+        return Results.Ok(new { customer.Id, existsAfterRollback });
+    });
 }
 
 app.UseHttpsRedirection();

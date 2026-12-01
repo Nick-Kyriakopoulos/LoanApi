@@ -44,3 +44,8 @@ DELETE {{LoanApi.Api_HostAddress}}/debug/customers/999999
 Accept: application/json
 
 ###
+
+POST {{LoanApi.Api_HostAddress}}/debug/transaction-rollback
+Accept: application/json
+
+###
