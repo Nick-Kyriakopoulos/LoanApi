@@ -123,6 +123,56 @@ if (app.Environment.IsDevelopment())
             return Results.Problem(detail: ex.Message, statusCode: StatusCodes.Status409Conflict);
         }
     });
+
+    debug.MapPost("/concurrency/{id:int}", async (int id, LoanDbContext db, DbContextOptions<LoanDbContext> options) =>
+    {
+        // Δύο χρήστες: δύο contexts, άρα δύο ανεξάρτητοι change trackers
+        await using var db2 = new LoanDbContext(options);
+
+        var first = await db.LoanApplications.FirstOrDefaultAsync(a => a.Id == id);
+        var second = await db2.LoanApplications.FirstOrDefaultAsync(a => a.Id == id);
+        if (first is null || second is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (first.Status != "Pending")
+        {
+            return Results.Problem(
+                detail: "Οι όροι αλλάζουν μόνο όσο η αίτηση είναι Pending.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        // Ο πρώτος αποθηκεύει κανονικά: ο SQL Server δίνει νέο RowVersion
+        first.InterestRate += 0.10m;
+        await db.SaveChangesAsync();
+
+        try
+        {
+            // Ο δεύτερος στέλνει το παλιό RowVersion στο WHERE: 0 γραμμές, άρα exception αντί για lost update
+            second.InterestRate += 0.20m;
+            await db2.SaveChangesAsync();
+            return Results.Ok();
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            var entry = ex.Entries.Single();
+            var original = entry.OriginalValues.GetValue<byte[]>(nameof(LoanApplication.RowVersion));
+
+            // null αν η γραμμή έχει διαγραφεί στο μεταξύ
+            var databaseValues = await entry.GetDatabaseValuesAsync();
+            var current = databaseValues?.GetValue<byte[]>(nameof(LoanApplication.RowVersion));
+
+            return Results.Problem(
+                detail: "Η αίτηση άλλαξε από άλλον χρήστη. Διάβασέ την ξανά και δοκίμασε πάλι.",
+                statusCode: StatusCodes.Status409Conflict,
+                extensions: new Dictionary<string, object?>
+                {
+                    ["originalRowVersion"] = "0x" + Convert.ToHexString(original),
+                    ["databaseRowVersion"] = current is null ? null : "0x" + Convert.ToHexString(current)
+                });
+        }
+    });
 }
 
 app.UseHttpsRedirection();

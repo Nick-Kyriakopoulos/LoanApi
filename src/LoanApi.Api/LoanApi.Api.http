@@ -29,3 +29,8 @@ POST {{LoanApi.Api_HostAddress}}/debug/applications/3/approve
 Accept: application/json
 
 ###
+
+POST {{LoanApi.Api_HostAddress}}/debug/concurrency/13
+Accept: application/json
+
+###
