@@ -1,0 +1,31 @@
+# Build
+bin/
+obj/
+artifacts/
+TestResults/
+*.log
+
+# IDE
+.idea/
+.vs/
+.vscode/
+*.user
+*.suo
+*.DotSettings.user
+
+# Secrets
+.env
+.env.*
+!.env.example
+secrets.json
+appsettings.Local.json
+appsettings.*.local.json
+*.pfx
+*.key
+*.pem
+*.pubxml
+
+# SQL Server
+*.mdf
+*.ldf
+*.bak
