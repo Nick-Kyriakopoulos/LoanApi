@@ -9,7 +9,17 @@ builder.Services.AddControllers();
 
 var connectionString = builder.Configuration.GetConnectionString("LoanDb")
     ?? throw new InvalidOperationException("Connection string 'LoanDb' not found. Set it with dotnet user-secrets.");
-builder.Services.AddDbContext<LoanDbContext>(options => options.UseSqlServer(connectionString));
+
+builder.Services.AddDbContext<LoanDbContext>(options =>
+{
+    options.UseSqlServer(connectionString);
+    
+    if (builder.Environment.IsDevelopment())
+    {
+        options.EnableSensitiveDataLogging();   
+        options.EnableDetailedErrors();
+    }
+});
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
