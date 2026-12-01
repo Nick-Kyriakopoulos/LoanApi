@@ -7,6 +7,6 @@ public class Customer
     public string TaxNumber { get; set; } = null!;
     public string? Email { get; set; }
     public DateTime CreatedAt { get; set; }
-    
+
     public List<LoanApplication> Applications { get; set; } = [];
 }

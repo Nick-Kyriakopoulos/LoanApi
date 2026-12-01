@@ -52,14 +52,14 @@ BEGIN TRY
     )
     INSERT INTO Installments (LoanId, InstallmentNo, DueDate, Amount)
     SELECT @LoanId, n.N, DATEADD(month, n.N, l.StartDate),
-           CASE WHEN n.N < a.TermMonths
-                    THEN ROUND(l.Principal / a.TermMonths, 2)
-                ELSE l.Principal
-                    - ROUND(l.Principal / a.TermMonths, 2) * (a.TermMonths - 1)
-               END
+           CASE
+               WHEN n.N < a.TermMonths
+                   THEN ROUND(l.Principal / a.TermMonths, 2)
+               ELSE l.Principal - ROUND(l.Principal / a.TermMonths, 2) * (a.TermMonths - 1)
+           END
     FROM Loans l
-             JOIN LoanApplications a ON a.Id = l.ApplicationId
-             JOIN Numbers n ON n.N <= a.TermMonths
+    JOIN LoanApplications a ON a.Id = l.ApplicationId
+    JOIN Numbers n ON n.N <= a.TermMonths
     WHERE l.Id = @LoanId
     OPTION (MAXRECURSION 400);
 
@@ -77,15 +77,15 @@ SELECT * FROM Loans WHERE ApplicationId = 3;
 
 SELECT COUNT(*) AS InstallmentCount
 FROM Installments i
-         JOIN Loans l ON l.Id = i.LoanId
+JOIN Loans l ON l.Id = i.LoanId
 WHERE l.ApplicationId = 3;
 
 -- Δημιουργια procedure
---Η δόση υπολογιζόταν ως ROUND(κεφάλαιο / μήνες, 2), και στα 12 από τα 21 δάνεια το άθροισμα των δόσεων δεν έβγαινε ίσο με το κεφάλαιο.
+-- Η δόση υπολογιζόταν ως ROUND(κεφάλαιο / μήνες, 2), και στα 12 από τα 21 δάνεια το άθροισμα των δόσεων δεν έβγαινε ίσο με το κεφάλαιο.
 -- Το έλυσα με την τελευταία δόση να απορροφά τη διαφορά, και πρόσθεσα έλεγχο ότι το άθροισμα των δόσεων ισούται με το κεφάλαιο για κάθε δάνειο.
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_ApproveApplication
-@ApplicationId INT
+    @ApplicationId INT
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -103,7 +103,8 @@ BEGIN
 
         INSERT INTO dbo.Loans (ApplicationId, Principal, StartDate, Balance)
         SELECT Id, Amount, CAST(DATEADD(day, 1, DecidedAt) AS DATE), Amount
-        FROM dbo.LoanApplications WHERE Id = @ApplicationId;
+        FROM dbo.LoanApplications
+        WHERE Id = @ApplicationId;
 
         SET @LoanId = SCOPE_IDENTITY();
 
@@ -114,14 +115,14 @@ BEGIN
         )
         INSERT INTO dbo.Installments (LoanId, InstallmentNo, DueDate, Amount)
         SELECT @LoanId, n.N, DATEADD(month, n.N, l.StartDate),
-               CASE WHEN n.N < a.TermMonths
-                        THEN ROUND(l.Principal / a.TermMonths, 2)
-                    ELSE l.Principal
-                        - ROUND(l.Principal / a.TermMonths, 2) * (a.TermMonths - 1)
-                   END
+               CASE
+                   WHEN n.N < a.TermMonths
+                       THEN ROUND(l.Principal / a.TermMonths, 2)
+                   ELSE l.Principal - ROUND(l.Principal / a.TermMonths, 2) * (a.TermMonths - 1)
+               END
         FROM dbo.Loans l
-                 JOIN dbo.LoanApplications a ON a.Id = l.ApplicationId
-                 JOIN Numbers n ON n.N <= a.TermMonths
+        JOIN dbo.LoanApplications a ON a.Id = l.ApplicationId
+        JOIN Numbers n ON n.N <= a.TermMonths
         WHERE l.Id = @LoanId
         OPTION (MAXRECURSION 400);
 
@@ -136,11 +137,10 @@ GO
 
 SELECT DB_NAME() AS Db, OBJECT_ID('dbo.usp_ApproveApplication') AS ProcId;
 
-
 -- Άσκηση 9: πληρωμή δόσης
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_PayNextInstallment
-@LoanId INT
+    @LoanId INT
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -161,10 +161,12 @@ BEGIN
         -- TODO 1
         IF @InstallmentId IS NULL
             THROW 50002, N'Δεν υπάρχει απλήρωτη δόση για αυτό το δάνειο.', 1;
+
         -- TODO 2
         UPDATE Installments
         SET PaidAt = SYSUTCDATETIME()
         WHERE Id = @InstallmentId;
+
         -- TODO 3
         UPDATE Loans
         SET Balance = Balance - @Amount
@@ -178,6 +180,7 @@ BEGIN
     END CATCH
 END;
 GO
+
 -- Σε καθαρή βάση το δάνειο 21 είναι αυτό που δημιούργησε η έγκριση της αίτησης 3 (άσκηση 8).
 -- Δοκιμή της procedure
 SELECT Id, Balance FROM Loans WHERE Id = 21;
@@ -196,7 +199,7 @@ ORDER BY InstallmentNo;
 -- Βάζω πρώτη τη στήλη με την οποία φιλτράρω με ισότητα, και στο INCLUDE τις στήλες που μόνο επιστρέφω, ώστε το index να είναι covering και να αποφεύγεται το Key Lookup.
 -- Το επιβεβαιώνω με το execution plan και τα logical reads, όχι με μαντεψιά.
 -- Και δεν βάζω indexes παντού, γιατί κάθε index κάνει πιο αργά τα INSERT και UPDATE και πιάνει χώρο.
-    
+
 -- Άσκηση 10: ενεργοποίηση μετρήσεων (ισχύει για τη σύνδεσή σου)
 SET STATISTICS IO ON;
 
@@ -224,9 +227,9 @@ SELECT c.FullName,
        MIN(i.DueDate) AS OldestDueDate,
        DATEDIFF(day, MIN(i.DueDate), GETDATE()) AS DaysOverdue
 FROM Installments i
-         JOIN Loans l ON l.Id = i.LoanId
-         JOIN LoanApplications a ON a.Id = l.ApplicationId
-         JOIN Customers c ON c.Id = a.CustomerId
+JOIN Loans l ON l.Id = i.LoanId
+JOIN LoanApplications a ON a.Id = l.ApplicationId
+JOIN Customers c ON c.Id = a.CustomerId
 WHERE i.PaidAt IS NULL
   AND i.DueDate < DATEADD(day, -90, CAST(GETDATE() AS DATE))
 GROUP BY c.Id, c.FullName, l.Id

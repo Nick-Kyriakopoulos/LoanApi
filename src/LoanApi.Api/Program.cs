@@ -15,10 +15,10 @@ var connectionString = builder.Configuration.GetConnectionString("LoanDb")
 builder.Services.AddDbContext<LoanDbContext>(options =>
 {
     options.UseSqlServer(connectionString);
-    
+
     if (builder.Environment.IsDevelopment())
     {
-        options.EnableSensitiveDataLogging();   
+        options.EnableSensitiveDataLogging();
         options.EnableDetailedErrors();
     }
 });
@@ -69,7 +69,7 @@ if (app.Environment.IsDevelopment())
 
         return Results.Ok(new { trackedState, trackedRows, untrackedState, untrackedRows });
     });
-    
+
     debug.MapGet("/queryable", async (LoanDbContext db, ILogger<Program> logger) =>
     {
         // Α. IQueryable

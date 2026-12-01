@@ -2,11 +2,11 @@
 -- Search for customers that have no loan applications. Use LEFT JOIN and check for NULL in the joined table.
 SELECT c.Id, c.FullName, a.Id AS ApplicationId, a.Status
 FROM Customers c
-         LEFT JOIN LoanApplications a ON a.CustomerId = c.Id
+LEFT JOIN LoanApplications a ON a.CustomerId = c.Id
 ORDER BY c.Id;
 
 -- Άσκηση 1α LEFT JOIN
-SELECT  c.Id, c.FullName
+SELECT c.Id, c.FullName
 FROM Customers c
 LEFT JOIN LoanApplications a ON a.CustomerId = c.Id
 WHERE a.Id IS NULL;
@@ -21,7 +21,7 @@ WHERE NOT EXISTS (
 );
 
 -- "Προτιμώ το NOT EXISTS γιατί γράφει απευθείας την ερώτηση και δεν εξαρτάται από το να ελέγξω τη σωστή στήλη για NULL.
--- Σε απόδοση, ο SQL Server συνήθως βγάζει το ίδιο execution plan και για τα δύο, ένα anti semi join, οπότε η επιλογή είναι κυρίως θέμα αναγνωσιμότητας. 
+-- Σε απόδοση, ο SQL Server συνήθως βγάζει το ίδιο execution plan και για τα δύο, ένα anti semi join, οπότε η επιλογή είναι κυρίως θέμα αναγνωσιμότητας.
 -- Αυτό που αποφεύγω είναι το NOT IN, γιατί αν η λίστα περιέχει NULL επιστρέφει κενό αποτέλεσμα.
 
 -- Άσκηση 1γ: NOT IN
@@ -34,8 +34,6 @@ SELECT c.Id, c.FullName
 FROM Customers c
 WHERE c.Id NOT IN (1, 2, NULL);
 
-
-
 -- Άσκηση 2: εξερεύνηση
 SELECT Id, Status, Amount
 FROM LoanApplications
@@ -43,16 +41,16 @@ ORDER BY Status;
 
 -- Άσκηση 2 GROUP BY
 SELECT Status,
-    COUNT(*) AS ApplicationCount,
-    SUM(Amount) AS TotalAmount,
-    AVG(Amount) AS AverageAmount
+       COUNT(*) AS ApplicationCount,
+       SUM(Amount) AS TotalAmount,
+       AVG(Amount) AS AverageAmount
 FROM LoanApplications
 GROUP BY Status;
 
 -- Άσκηση 3 HAVING
 SELECT c.Id, c.FullName, COUNT(*) AS ApplicationCount
 FROM Customers c
-         JOIN LoanApplications a ON a.CustomerId = c.Id
+JOIN LoanApplications a ON a.CustomerId = c.Id
 GROUP BY c.Id, c.FullName
 HAVING COUNT(*) > 2;
 
@@ -66,25 +64,25 @@ ORDER BY c.Id;
 -- Άσκηση 4 JOIN σε 3 πίνακες
 SELECT c.Id, c.FullName, SUM(l.Balance) AS TotalBalance
 FROM Customers c
-         JOIN LoanApplications a ON a.CustomerId = c.Id
-         JOIN Loans l ON l.ApplicationId = a.Id
+JOIN LoanApplications a ON a.CustomerId = c.Id
+JOIN Loans l ON l.ApplicationId = a.Id
 GROUP BY c.Id, c.FullName
 ORDER BY TotalBalance DESC;
 
 -- Άσκηση 4 ίδια με LEFT JOIN
 SELECT c.Id, c.FullName, ISNULL(SUM(l.Balance), 0) AS TotalBalance
 FROM Customers c
-         LEFT JOIN LoanApplications a ON a.CustomerId = c.Id
-         LEFT JOIN Loans l ON l.ApplicationId = a.Id
+LEFT JOIN LoanApplications a ON a.CustomerId = c.Id
+LEFT JOIN Loans l ON l.ApplicationId = a.Id
 GROUP BY c.Id, c.FullName
 ORDER BY TotalBalance DESC;
 
--- Άσκηση 5 
+-- Άσκηση 5
 SELECT c.FullName,
        l.Id AS LoanId,
        COUNT(*) AS OverdueInstallments,
-         MIN(i.DueDate) AS OldestDueDate,
-         DATEDIFF(day, MIN(i.DueDate), GETDATE()) AS DaysOverdue
+       MIN(i.DueDate) AS OldestDueDate,
+       DATEDIFF(day, MIN(i.DueDate), GETDATE()) AS DaysOverdue
 FROM Installments i
 JOIN Loans l ON l.Id = i.LoanId
 JOIN LoanApplications a ON a.Id = l.ApplicationId
@@ -122,16 +120,16 @@ SELECT AppId, CustomerId, Amount,
        RANK()       OVER (PARTITION BY CustomerId ORDER BY Amount DESC) AS Rnk,
        DENSE_RANK() OVER (PARTITION BY CustomerId ORDER BY Amount DESC) AS DenseRnk
 FROM (VALUES
-          (101, 1, 20000.00),
-          (102, 1, 20000.00),
-          (103, 1,  8000.00),
-          (104, 1,  5000.00)
-     ) AS t(AppId, CustomerId, Amount);
+    (101, 1, 20000.00),
+    (102, 1, 20000.00),
+    (103, 1,  8000.00),
+    (104, 1,  5000.00)
+) AS t (AppId, CustomerId, Amount);
 
 -- Άσκηση 6: η μεγαλύτερη αίτηση κάθε πελάτη
 WITH Ranked AS (
     SELECT Id, CustomerId, Amount, Status,
-           ROW_NUMBER() OVER (PARTITION BY CustomerId ORDER BY Amount DESC, Id ) AS rn
+           ROW_NUMBER() OVER (PARTITION BY CustomerId ORDER BY Amount DESC, Id) AS rn
     FROM LoanApplications
 )
 SELECT Id, CustomerId, Amount, Status
@@ -147,7 +145,7 @@ WITH Ranked AS (
 )
 SELECT c.FullName, r.Id AS ApplicationId, r.Amount, r.Status
 FROM Ranked r
-         JOIN Customers c ON c.Id = r.CustomerId
+JOIN Customers c ON c.Id = r.CustomerId
 WHERE r.rn = 1
 ORDER BY r.Amount DESC;
 
@@ -169,6 +167,3 @@ ORDER BY InstallmentNo;
 SELECT Principal, Balance, Principal - Balance AS PaidAccordingToLoans
 FROM Loans
 WHERE Id = 1;
-
-
-
