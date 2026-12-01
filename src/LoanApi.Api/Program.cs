@@ -48,6 +48,26 @@ if (app.Environment.IsDevelopment())
 
         return Results.Ok(new { customer.Id, customer.CreatedAt });
     });
+
+    debug.MapPost("/tracking/{id:int}", async (int id, LoanDbContext db) =>
+    {
+        var tracked = await db.Customers.FirstOrDefaultAsync(c => c.Id == id);
+        if (tracked is null)
+        {
+            return Results.NotFound();
+        }
+
+        tracked.FullName += " (tracked)";
+        var trackedState = db.Entry(tracked).State.ToString();
+        var trackedRows = await db.SaveChangesAsync();
+
+        var untracked = await db.Customers.AsNoTracking().FirstAsync(c => c.Id == id);
+        untracked.FullName += " (untracked)";
+        var untrackedState = db.Entry(untracked).State.ToString();
+        var untrackedRows = await db.SaveChangesAsync();
+
+        return Results.Ok(new { trackedState, trackedRows, untrackedState, untrackedRows });
+    });
 }
 
 app.UseHttpsRedirection();

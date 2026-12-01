@@ -9,3 +9,8 @@ POST {{LoanApi.Api_HostAddress}}/debug/customers
 Accept: application/json
 
 ###
+
+POST {{LoanApi.Api_HostAddress}}/debug/tracking/23
+Accept: application/json
+
+###
