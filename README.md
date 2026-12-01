@@ -10,10 +10,10 @@ It covers loan applications, approvals, loans and installment payments.
 | SQL schema, seed data, exercises | Done |
 | Stored procedures for approval and payment | Done |
 | EF Core entity classes | Done |
-| `DbContext` and mappings | Not yet |
+| `DbContext` and mappings | Done |
 | API endpoints | Not yet |
 
-The API project builds and starts, but exposes no business endpoints yet.
+The API project starts with the `DbContext` registered, but exposes no business endpoints yet.
 
 ## Tech stack
 
@@ -32,6 +32,7 @@ sql/
   04-transactions.sql   Transactions, stored procedures, indexing
   99-debug.sql          Ad hoc checks
 src/LoanApi.Api/
+  Data/LoanDbContext.cs EF Core context and mappings
   Data/Entities/        EF Core entity classes
   Program.cs            Application startup
 ```
@@ -68,10 +69,11 @@ sqlcmd -S localhost,1433 -U <user> -C -b -i sql\02-seed.sql
 ```
 
 The schema script is meant to run once. The seed script makes no changes if applications already exist.
+The SQL scripts own the schema, so do not run EF Core migrations against this database.
 
 ### 2. Set the connection string
 
-It is kept in User Secrets, outside the repository. The API does not read it yet; it is for the upcoming `DbContext`.
+It is kept in User Secrets, outside the repository. The API will not start without it.
 
 ```bat
 dotnet user-secrets set "ConnectionStrings:LoanDb" "Server=localhost,1433;Database=LoanDb;User Id=<user>;Password=<password>;TrustServerCertificate=True" --project src\LoanApi.Api
