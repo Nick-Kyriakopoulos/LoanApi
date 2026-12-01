@@ -4,3 +4,8 @@ GET {{LoanApi.Api_HostAddress}}/openapi/v1.json
 Accept: application/json
 
 ###
+
+POST {{LoanApi.Api_HostAddress}}/debug/customers
+Accept: application/json
+
+###

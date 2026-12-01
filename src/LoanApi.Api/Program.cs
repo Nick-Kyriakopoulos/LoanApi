@@ -1,4 +1,5 @@
 using LoanApi.Api.Data;
+using LoanApi.Api.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -30,6 +31,23 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    var debug = app.MapGroup("/debug");
+
+    debug.MapPost("/customers", async (LoanDbContext db) =>
+    {
+        var customer = new Customer
+        {
+            FullName = "Nick Kyriakopoulos",
+            TaxNumber = Random.Shared.Next(100_000_000, 1_000_000_000).ToString(),
+            Email = "nick.kyriakopoulos@example.com"
+        };
+
+        db.Customers.Add(customer);
+        await db.SaveChangesAsync();
+
+        return Results.Ok(new { customer.Id, customer.CreatedAt });
+    });
 }
 
 app.UseHttpsRedirection();
