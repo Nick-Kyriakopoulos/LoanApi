@@ -24,3 +24,8 @@ GET {{LoanApi.Api_HostAddress}}/debug/n-plus-one
 Accept: application/json
 
 ###
+
+POST {{LoanApi.Api_HostAddress}}/debug/applications/3/approve
+Accept: application/json
+
+###

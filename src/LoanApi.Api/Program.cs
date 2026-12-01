@@ -1,5 +1,6 @@
 using LoanApi.Api.Data;
 using LoanApi.Api.Data.Entities;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -106,6 +107,21 @@ if (app.Environment.IsDevelopment())
         logger.LogInformation("--- Include: end ---");
 
         return Results.Ok(new { fromLoop, fromInclude });
+    });
+
+    debug.MapPost("/applications/{id:int}/approve", async (int id, LoanDbContext db) =>
+    {
+        try
+        {
+            // Το {id} γίνεται παράμετρος του SQL, όχι κείμενο: ασφαλές από SQL injection
+            await db.Database.ExecuteSqlAsync($"EXEC dbo.usp_ApproveApplication @ApplicationId = {id}");
+            return Results.Ok(new { ApplicationId = id, Status = "Approved" });
+        }
+        catch (SqlException ex) when (ex.Number == 50001)
+        {
+            // Επιχειρησιακό λάθος της procedure (THROW 50001): η αίτηση δεν υπάρχει ή δεν είναι Pending
+            return Results.Problem(detail: ex.Message, statusCode: StatusCodes.Status409Conflict);
+        }
     });
 }
 
