@@ -4,25 +4,26 @@ FROM LoanApplications
 WHERE Status = 'Pending'
 ORDER BY Id;
 
+-- Σε καθαρή βάση (01 + 02) η αίτηση 3 είναι Pending. Αλλιώς διάλεξε ένα Id από το βήμα 0.
 -- Άσκηση 8: πείραμα
 BEGIN TRAN;
 
-UPDATE LoanApplications SET Status = 'Approved' WHERE Id = 5;
+UPDATE LoanApplications SET Status = 'Approved' WHERE Id = 3;
 
-SELECT Id, Status FROM LoanApplications WHERE Id = 5;
+SELECT Id, Status FROM LoanApplications WHERE Id = 3;
 
 SELECT @@TRANCOUNT AS OpenTransactions;
 
 ROLLBACK;
 
-SELECT Id, Status FROM LoanApplications WHERE Id = 5;
+SELECT Id, Status FROM LoanApplications WHERE Id = 3;
 
 SELECT @@TRANCOUNT AS OpenTransactions;
 
 -- Άσκηση 8: έγκριση αίτησης
 BEGIN TRY
     SET XACT_ABORT ON;
-    DECLARE @ApplicationId INT = 5;
+    DECLARE @ApplicationId INT = 3;
     DECLARE @LoanId INT;
 
     BEGIN TRAN;
@@ -70,14 +71,14 @@ BEGIN CATCH
 END CATCH;
 
 -- Έλεγχος μετά την έγκριση
-SELECT Id, Status, DecidedAt FROM LoanApplications WHERE Id = 5;
+SELECT Id, Status, DecidedAt FROM LoanApplications WHERE Id = 3;
 
-SELECT * FROM Loans WHERE ApplicationId = 5;
+SELECT * FROM Loans WHERE ApplicationId = 3;
 
 SELECT COUNT(*) AS InstallmentCount
 FROM Installments i
          JOIN Loans l ON l.Id = i.LoanId
-WHERE l.ApplicationId = 5;
+WHERE l.ApplicationId = 3;
 
 -- Δημιουργια procedure
 --Η δόση υπολογιζόταν ως ROUND(κεφάλαιο / μήνες, 2), και στα 12 από τα 21 δάνεια το άθροισμα των δόσεων δεν έβγαινε ίσο με το κεφάλαιο.
@@ -177,6 +178,7 @@ BEGIN
     END CATCH
 END;
 GO
+-- Σε καθαρή βάση το δάνειο 21 είναι αυτό που δημιούργησε η έγκριση της αίτησης 3 (άσκηση 8).
 -- Δοκιμή της procedure
 SELECT Id, Balance FROM Loans WHERE Id = 21;
 

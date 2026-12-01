@@ -97,4 +97,4 @@ In Development, the OpenAPI document is at `https://localhost:7205/openapi/v1.js
 Installments split the principal evenly; interest is not included in the calculation.
 
 Run `03-exercises.sql` and `04-transactions.sql` statement by statement against `LoanDb`.
-`04-transactions.sql` changes data and uses fixed IDs: the approval example uses application `5`, so first pick a `Pending` application and adjust the ID.
+`04-transactions.sql` changes data and uses fixed IDs: it expects a freshly seeded database, where application `3` is `Pending` and approving it creates loan `21`. Run it in order, or adjust the IDs.
