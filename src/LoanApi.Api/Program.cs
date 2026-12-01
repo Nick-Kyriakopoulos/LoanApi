@@ -85,6 +85,28 @@ if (app.Environment.IsDevelopment())
 
         return Results.Ok(new { A = fromQueryable.Count, B = fromEnumerable.Count });
     });
+
+    debug.MapGet("/n-plus-one", async (LoanDbContext db, ILogger<Program> logger) =>
+    {
+        // Α. N+1: ένα query για τους πελάτες και ένα επιπλέον για κάθε πελάτη
+        logger.LogInformation("--- N+1: start ---");
+        var customers = await db.Customers.AsNoTracking().ToListAsync();
+        var fromLoop = new List<object>();
+        foreach (var c in customers)
+        {
+            var count = await db.LoanApplications.CountAsync(a => a.CustomerId == c.Id);
+            fromLoop.Add(new { c.Id, Applications = count });
+        }
+        logger.LogInformation("--- N+1: end ---");
+
+        // Β. Include: πελάτες και αιτήσεις με ένα query
+        logger.LogInformation("--- Include: start ---");
+        var customersWithApplications = await db.Customers.AsNoTracking().Include(c => c.Applications).ToListAsync();
+        var fromInclude = customersWithApplications.Select(c => new { c.Id, Applications = c.Applications.Count }).ToList();
+        logger.LogInformation("--- Include: end ---");
+
+        return Results.Ok(new { fromLoop, fromInclude });
+    });
 }
 
 app.UseHttpsRedirection();

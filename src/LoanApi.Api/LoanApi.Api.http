@@ -19,3 +19,8 @@ GET {{LoanApi.Api_HostAddress}}/debug/queryable
 Accept: application/json
 
 ###
+
+GET {{LoanApi.Api_HostAddress}}/debug/n-plus-one
+Accept: application/json
+
+###
