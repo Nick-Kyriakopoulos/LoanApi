@@ -34,3 +34,13 @@ POST {{LoanApi.Api_HostAddress}}/debug/concurrency/13
 Accept: application/json
 
 ###
+
+POST {{LoanApi.Api_HostAddress}}/debug/customers/23/reset-name
+Accept: application/json
+
+###
+
+DELETE {{LoanApi.Api_HostAddress}}/debug/customers/999999
+Accept: application/json
+
+###

@@ -173,6 +173,26 @@ if (app.Environment.IsDevelopment())
                 });
         }
     });
+
+    debug.MapPost("/customers/{id:int}/reset-name", async (int id, LoanDbContext db) =>
+    {
+        // Ένα UPDATE κατευθείαν στη βάση: χωρίς φόρτωση, change tracker και SaveChanges
+        var updatedRows = await db.Customers
+            .Where(c => c.Id == id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(c => c.FullName, "Nick Kyriakopoulos"));
+
+        return updatedRows == 0 ? Results.NotFound() : Results.Ok(new { updatedRows });
+    });
+
+    debug.MapDelete("/customers/{id:int}", async (int id, LoanDbContext db) =>
+    {
+        // Ο έλεγχος για αιτήσεις μπαίνει στο WHERE του ίδιου DELETE
+        var deletedRows = await db.Customers
+            .Where(c => c.Id == id && !c.Applications.Any())
+            .ExecuteDeleteAsync();
+
+        return deletedRows == 0 ? Results.NotFound() : Results.Ok(new { deletedRows });
+    });
 }
 
 app.UseHttpsRedirection();
