@@ -14,3 +14,8 @@ POST {{LoanApi.Api_HostAddress}}/debug/tracking/23
 Accept: application/json
 
 ###
+
+GET {{LoanApi.Api_HostAddress}}/debug/queryable
+Accept: application/json
+
+###

@@ -68,6 +68,23 @@ if (app.Environment.IsDevelopment())
 
         return Results.Ok(new { trackedState, trackedRows, untrackedState, untrackedRows });
     });
+    
+    debug.MapGet("/queryable", async (LoanDbContext db, ILogger<Program> logger) =>
+    {
+        // Α. IQueryable
+        IQueryable<LoanApplication> query = db.LoanApplications.Where(a => a.Amount > 10_000m);
+        query = query.Where(a => a.Status == "Pending");
+        logger.LogInformation("--- A: query built ---");
+        var fromQueryable = await query.ToListAsync();
+
+        // Β. IEnumerable: ίδια φίλτρα, διαφορετικός τύπος μεταβλητής
+        IEnumerable<LoanApplication> enumerable = db.LoanApplications.Where(a => a.Amount > 10_000m);
+        enumerable = enumerable.Where(a => a.Status == "Pending");
+        logger.LogInformation("--- B: enumerable built ---");
+        var fromEnumerable = enumerable.ToList();
+
+        return Results.Ok(new { A = fromQueryable.Count, B = fromEnumerable.Count });
+    });
 }
 
 app.UseHttpsRedirection();
